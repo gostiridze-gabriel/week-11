@@ -1,10 +1,56 @@
 <!doctype html>
-<html lang="en">
+<html lang="ka">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Document</title>
-    <link rel="styleshest" href="style. css"/>
+    <title>ბნელი ციხის გმირი</title>
+    <link rel="stylesheet" href="style.css" />
   </head>
-  <body></body>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">ბნელი ციხე</p>
+          <h1>ხმლის მბრძანებელი</h1>
+        </div>
+      </header>
+
+      <section class="game-frame" aria-label="სათამაშო ეკრანი">
+        <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+        <div id="startScreen" class="overlay">
+          <div class="overlay-card">
+            <div class="crest">⚔</div>
+            <p class="eyebrow">დაიწყე ავანტურა</p>
+            <h2>გადარჩენის გზა ციხეში</h2>
+            <p>გაიარე 50 დონე, დაამარცხე მტრები და იპოვე სამკურნალო. ყოველ მე-10 დონეზე გელოდება ძლიერი ბოსი.</p>
+            <button id="startButton" class="primary-button" type="button">გააგრძელე</button>
+            <div class="controls">
+              <span><b>A D</b> მოძრაობა</span>
+              <span><b>W / ↑</b> ახტომა</span>
+              <span><b>J / Space</b> შეტევა</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="gameOverScreen" class="overlay hidden">
+          <div class="overlay-card">
+            <p class="eyebrow">გმირი ეცემა</p>
+            <h2>ციხე შენსნაირებს მოითხოვს</h2>
+            <p id="finalStats"></p>
+            <button id="restartButton" class="primary-button" type="button">თავიდან სცადე</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="mobile-controls" aria-label="მობილური მართვა">
+        <button id="leftButton" type="button" aria-label="მარცხნივ">←</button>
+        <button id="jumpButton" type="button" aria-label="ახტომა">↑</button>
+        <button id="rightButton" type="button" aria-label="მარჯვნივ">→</button>
+        <button id="attackButton" class="attack-button" type="button" aria-label="შეტევა">⚔</button>
+      </div>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
 </html>
