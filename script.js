@@ -33,8 +33,8 @@ const player = {
   vy: 0,
   speed: 260,
   jumpPower: 610,
-  hp: 5,
-  maxHp: 5,
+  hp: 20,
+  maxHp: 20,
   facing: 1,
   grounded: false,
   attackTime: 0,
@@ -60,12 +60,12 @@ function makeEnemy(x, y, type) {
   return {
     x,
     y,
-    w: type === "boss" ? 82 : type === "wizard" ? 52 : 58,
-    h: type === "boss" ? 110 : type === "wizard" ? 76 : 64,
+    w: type === "boss" ? 82 : type === "iceGolem" ? 84 : type === "wizard" ? 52 : 58,
+    h: type === "boss" ? 110 : type === "iceGolem" ? 92 : type === "wizard" ? 76 : 64,
     type,
-    hp: type === "boss" ? 12 + levelBoost * 2 : type === "wizard" ? 3 + levelBoost : 2 + levelBoost,
-    maxHp: type === "boss" ? 12 + levelBoost * 2 : type === "wizard" ? 3 + levelBoost : 2 + levelBoost,
-    vx: type === "boss" ? -75 : type === "wizard" ? 42 : -70,
+    hp: type === "iceGolem" ? 10 : type === "boss" ? 12 + levelBoost * 2 : type === "wizard" ? 3 + levelBoost : 2 + levelBoost,
+    maxHp: type === "iceGolem" ? 10 : type === "boss" ? 12 + levelBoost * 2 : type === "wizard" ? 3 + levelBoost : 2 + levelBoost,
+    vx: type === "boss" ? -75 : type === "iceGolem" ? -38 : type === "wizard" ? 42 : -70,
     homeLeft: Math.max(0, x - 120),
     homeRight: Math.min(WORLD_WIDTH - 100, x + 120),
     shootTime: 1.2,
@@ -111,6 +111,7 @@ function resetLevel() {
     const y = type === "wizard" ? 256 : i % 2 === 0 ? 356 : 196;
     enemies.push(makeEnemy(x, y, type));
   }
+  enemies.push(makeEnemy(2100, 328, "iceGolem"));
   if (level % 10 === 0) {
     enemies.push(makeEnemy(3140, 310, "boss"));
   }
@@ -184,9 +185,9 @@ function attack() {
     if (enemy.hp <= 0) {
       enemy.alive = false;
       kills += 1;
-      score += enemy.type === "boss" ? 1000 : enemy.type === "wizard" ? 180 : 100;
+      score += enemy.type === "boss" ? 1000 : enemy.type === "iceGolem" ? 600 : enemy.type === "wizard" ? 180 : 100;
       burst(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2,
-        enemy.type === "boss" ? "#b66cff" : "#93b85c", 18);
+        enemy.type === "iceGolem" ? "#98e7ff" : enemy.type === "boss" ? "#b66cff" : "#93b85c", 18);
     }
   }
 }
@@ -290,6 +291,23 @@ function update(dt) {
 
     if (enemy.type === "monster") {
       if (enemy.x < enemy.homeLeft || enemy.x > enemy.homeRight) enemy.vx *= -1;
+    } else if (enemy.type === "iceGolem") {
+      if (enemy.x < enemy.homeLeft || enemy.x > enemy.homeRight) enemy.vx *= -1;
+      enemy.shootTime -= dt;
+      if (enemy.shootTime <= 0 && Math.abs(player.x - enemy.x) < 520) {
+        const dx = player.x - enemy.x;
+        const dy = player.y - enemy.y;
+        const length = Math.hypot(dx, dy) || 1;
+        projectiles.push({
+          x: enemy.x + enemy.w / 2,
+          y: enemy.y + 35,
+          vx: dx / length * 150,
+          vy: dy / length * 150,
+          r: 11,
+          ice: true,
+        });
+        enemy.shootTime = 2;
+      }
     } else if (enemy.type === "wizard") {
       enemy.shootTime -= dt;
       if (enemy.shootTime <= 0) {
@@ -329,7 +347,7 @@ function update(dt) {
     }
 
     if (overlap(player, enemy)) {
-      damagePlayer(enemy.type === "boss" ? 2 : 1);
+      damagePlayer(enemy.type === "boss" || enemy.type === "iceGolem" ? 2 : 1);
       enemy.vx *= -1;
     }
   }
@@ -340,7 +358,7 @@ function update(dt) {
     bolt.y += bolt.vy * dt;
     if (overlap(player, { x: bolt.x - bolt.r, y: bolt.y - bolt.r, w: bolt.r * 2, h: bolt.r * 2 })) {
       projectiles.splice(i, 1);
-      damagePlayer(1);
+      damagePlayer(bolt.ice ? 2 : 1);
     } else if (bolt.x < 0 || bolt.x > WORLD_WIDTH || bolt.y > HEIGHT) {
       projectiles.splice(i, 1);
     }
@@ -435,9 +453,9 @@ function drawWorld() {
   }
 
   for (const bolt of projectiles) {
-    ctx.shadowColor = "#bd70ff";
+    ctx.shadowColor = bolt.ice ? "#77dfff" : "#bd70ff";
     ctx.shadowBlur = 16;
-    ctx.fillStyle = "#ddaaff";
+    ctx.fillStyle = bolt.ice ? "#b8efff" : "#ddaaff";
     ctx.beginPath();
     ctx.arc(bolt.x, bolt.y, bolt.r, 0, Math.PI * 2);
     ctx.fill();
@@ -527,6 +545,27 @@ function drawEnemy(enemy) {
     ctx.lineTo(0, -20);
     ctx.lineTo(18, 10);
     ctx.fill();
+  } else if (enemy.type === "iceGolem") {
+    ctx.fillStyle = "#74aebe";
+    ctx.beginPath();
+    ctx.moveTo(-34, enemy.h);
+    ctx.lineTo(-38, 35);
+    ctx.lineTo(-24, 10);
+    ctx.lineTo(24, 10);
+    ctx.lineTo(38, 35);
+    ctx.lineTo(34, enemy.h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#bceeff";
+    ctx.beginPath();
+    ctx.arc(0, 18, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#1d5c70";
+    ctx.fillRect(-14, 15, 8, 7);
+    ctx.fillRect(7, 15, 8, 7);
+    ctx.strokeStyle = "#d8f7ff";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(-38, 35, 76, 50);
   } else if (enemy.type === "boss") {
     ctx.fillStyle = "#39214e";
     ctx.fillRect(-38, 20, 76, 90);
@@ -564,11 +603,12 @@ function drawHud() {
   ctx.fillStyle = "#efddb2";
   ctx.font = "700 15px Arial";
   ctx.fillText("გმირის სიცოცხლე", 34, 42);
+  ctx.fillStyle = "#efddb2";
+  ctx.font = "700 13px Arial";
+  ctx.fillText(`${player.hp}/${player.maxHp}`, 170, 42);
   for (let i = 0; i < player.maxHp; i++) {
     ctx.fillStyle = i < player.hp ? "#cf5260" : "#454353";
-    ctx.beginPath();
-    ctx.arc(43 + i * 28, 67, 8, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillRect(34 + i * 9.5, 62, 7, 10);
   }
 
   ctx.fillStyle = "rgba(8, 9, 18, 0.78)";
