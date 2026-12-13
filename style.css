@@ -134,6 +134,110 @@ canvas {
   cursor: pointer;
 }
 
+.secondary-button {
+  margin: 12px 5px 0;
+  padding: 11px 18px;
+  border: 1px solid rgba(220, 182, 106, 0.5);
+  border-radius: 8px;
+  color: #efddb2;
+  font-family: inherit;
+  font-weight: 800;
+  background: rgba(220, 182, 106, 0.09);
+  cursor: pointer;
+}
+
+.level-selector {
+  max-height: 170px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 7px;
+  margin-top: 18px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.level-selector.hidden {
+  display: none;
+}
+
+.level-button {
+  min-height: 36px;
+  border: 1px solid rgba(220, 182, 106, 0.38);
+  border-radius: 6px;
+  color: #f6edd8;
+  background: #25263a;
+  cursor: pointer;
+}
+
+.level-button.locked {
+  opacity: 0.35;
+}
+
+.shop-card {
+  width: min(680px, 94%);
+  padding: 28px;
+  border: 1px solid rgba(220, 182, 106, 0.38);
+  border-radius: 14px;
+  background: rgba(13, 14, 28, 0.96);
+}
+
+.shop-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.shop-heading h2 {
+  margin: 4px 0 12px;
+}
+
+.shop-heading strong {
+  color: #f1cf75;
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.shop-item {
+  min-height: 150px;
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  border: 1px solid rgba(220, 182, 106, 0.32);
+  border-radius: 10px;
+  color: #f6edd8;
+  background: #202136;
+  cursor: pointer;
+}
+
+.shop-item.owned {
+  border-color: #74d89a;
+}
+
+.item-preview {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+}
+
+.coat-preview {
+  background: #4f76a8;
+}
+
+.armor-preview {
+  background: linear-gradient(135deg, #dcb66a, #fff1b0);
+}
+
+.blade-preview {
+  background: linear-gradient(135deg, #8d54b7, #e08765);
+}
+
 .controls {
   display: flex;
   justify-content: center;
@@ -202,5 +306,13 @@ canvas {
     width: 54px;
     height: 54px;
     margin: -52px auto 14px;
+  }
+
+  .level-selector {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .shop-grid {
+    grid-template-columns: 1fr;
   }
 }

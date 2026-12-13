@@ -23,8 +23,12 @@
             <div class="crest">⚔</div>
             <p class="eyebrow">დაიწყე ავანტურა</p>
             <h2>გადარჩენის გზა ციხეში</h2>
-            <p>გაიარე 50 დონე, დაამარცხე მტრები, ყინულის გოლემი და ბოსები. ყოველ მე-10 დონეზე გელოდება ძლიერი ბოსი.</p>
+            <p>გმირს 1000 სიცოცხლე აქვს და ბრძოლებისას ის უფრო დიდდება. გაიარე 50 დონე, დაამარცხე მტრები და ძლიერი ბოსები.</p>
             <button id="startButton" class="primary-button" type="button">გააგრძელე</button>
+            <button id="levelButton" class="secondary-button" type="button">აირჩიე დონე</button>
+            <button id="villageButton" class="secondary-button" type="button">კეთილი სოფელი</button>
+            <button id="shopButton" class="secondary-button" type="button">მაღაზია</button>
+            <div id="levelSelector" class="level-selector hidden" aria-label="დონეების არჩევა"></div>
             <div class="controls">
               <span><b>A D</b> მოძრაობა</span>
               <span><b>W / ↑</b> ახტომა</span>
@@ -39,6 +43,36 @@
             <h2>ციხე შენსნაირებს მოითხოვს</h2>
             <p id="finalStats"></p>
             <button id="restartButton" class="primary-button" type="button">თავიდან სცადე</button>
+          </div>
+
+          <div id="shopScreen" class="overlay hidden">
+            <div class="shop-card">
+              <div class="shop-heading">
+                <div>
+                  <p class="eyebrow">სოფლის მაღაზია</p>
+                  <h2>იარაღი და კოსტუმები</h2>
+                </div>
+                <strong id="shopCoins">0 მონეტა</strong>
+              </div>
+              <div class="shop-grid">
+                <button class="shop-item" data-item="coat" data-price="30" type="button">
+                  <span class="item-preview coat-preview"></span>
+                  <b>ლურჯი კოსტუმი</b>
+                  <small>30 მონეტა</small>
+                </button>
+                <button class="shop-item" data-item="armor" data-price="70" type="button">
+                  <span class="item-preview armor-preview"></span>
+                  <b>ოქროს ხმალი</b>
+                  <small>70 მონეტა</small>
+                </button>
+                <button class="shop-item" data-item="dragonBlade" data-price="150" type="button">
+                  <span class="item-preview blade-preview"></span>
+                  <b>დრაკონის იარაღი</b>
+                  <small>150 მონეტა</small>
+                </button>
+              </div>
+              <button id="closeShopButton" class="primary-button" type="button">დახურვა</button>
+            </div>
           </div>
         </div>
       </section>

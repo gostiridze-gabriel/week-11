@@ -23,6 +23,14 @@ let shake = 0;
 let projectiles = [];
 let particles = [];
 let potions = [];
+let coins = 0;
+let coinDrops = [];
+let shopOpen = false;
+let unlockedLevel = 1;
+let inVillage = false;
+const ownedItems = new Set(["basic"]);
+let equippedOutfit = "basic";
+let attackDamage = 1;
 
 const player = {
   x: 100,
@@ -33,8 +41,12 @@ const player = {
   vy: 0,
   speed: 260,
   jumpPower: 610,
-  hp: 20,
-  maxHp: 20,
+  hp: 1000,
+  maxHp: 1000,
+  baseW: 44,
+  baseH: 82,
+  visualScale: 1,
+  outfit: "basic",
   facing: 1,
   grounded: false,
   attackTime: 0,
@@ -60,11 +72,11 @@ function makeEnemy(x, y, type) {
   return {
     x,
     y,
-    w: type === "boss" ? 82 : type === "iceGolem" ? 84 : type === "wizard" ? 52 : 58,
-    h: type === "boss" ? 110 : type === "iceGolem" ? 92 : type === "wizard" ? 76 : 64,
+    w: type === "dragon" ? 150 : type === "boss" ? 82 : type === "iceGolem" ? 84 : type === "wizard" ? 52 : 58,
+    h: type === "dragon" ? 170 : type === "boss" ? 110 : type === "iceGolem" ? 92 : type === "wizard" ? 76 : 64,
     type,
-    hp: type === "iceGolem" ? 10 : type === "boss" ? 12 + levelBoost * 2 : type === "wizard" ? 3 + levelBoost : 2 + levelBoost,
-    maxHp: type === "iceGolem" ? 10 : type === "boss" ? 12 + levelBoost * 2 : type === "wizard" ? 3 + levelBoost : 2 + levelBoost,
+    hp: type === "dragon" ? 40 : type === "iceGolem" ? 10 : type === "boss" ? 12 + levelBoost * 2 : type === "wizard" ? 3 + levelBoost : 2 + levelBoost,
+    maxHp: type === "dragon" ? 40 : type === "iceGolem" ? 10 : type === "boss" ? 12 + levelBoost * 2 : type === "wizard" ? 3 + levelBoost : 2 + levelBoost,
     vx: type === "boss" ? -75 : type === "iceGolem" ? -38 : type === "wizard" ? 42 : -70,
     homeLeft: Math.max(0, x - 120),
     homeRight: Math.min(WORLD_WIDTH - 100, x + 120),
@@ -78,6 +90,8 @@ function resetGame() {
   score = 0;
   kills = 0;
   elapsed = 0;
+  coins = 0;
+  unlockedLevel = 1;
   levelComplete = false;
   resetLevel();
 }
@@ -89,30 +103,50 @@ function resetLevel() {
   player.vx = 0;
   player.vy = 0;
   player.hp = player.maxHp;
+  player.w = player.baseW;
+  player.h = player.baseH;
+  player.visualScale = 1;
   player.facing = 1;
   player.attackTime = 0;
   player.attackCooldown = 0;
   player.hurtTime = 0;
+  player.outfit = equippedOutfit;
   camera = 0;
   shake = 0;
   won = false;
   projectiles = [];
   particles = [];
+  coinDrops = [];
+  inVillage = level === 6;
+  if (inVillage) {
+    coinDrops = [
+      { x: 520, y: 370, taken: false },
+      { x: 930, y: 370, taken: false },
+      { x: 1450, y: 370, taken: false },
+      { x: 2020, y: 370, taken: false },
+      { x: 2600, y: 370, taken: false },
+    ];
+  }
   potions = [
     { x: 820, y: 238, taken: false },
     { x: 1820, y: 298, taken: false },
     { x: 2550, y: 308, taken: false },
   ];
-  const enemyCount = Math.min(12, 4 + Math.floor(level / 5));
+  let enemyCount = Math.min(12, 4 + Math.floor(level / 5));
   enemies = [];
+  if (inVillage) {
+    enemyCount = 0;
+  }
   for (let i = 0; i < enemyCount; i++) {
     const x = 350 + i * (2600 / enemyCount);
     const type = i % 3 === 1 ? "wizard" : "monster";
     const y = type === "wizard" ? 256 : i % 2 === 0 ? 356 : 196;
     enemies.push(makeEnemy(x, y, type));
   }
-  enemies.push(makeEnemy(2100, 328, "iceGolem"));
-  if (level % 10 === 0) {
+  if (!inVillage) enemies.push(makeEnemy(2100, 328, "iceGolem"));
+  if (level === 50) {
+    enemies.push(makeEnemy(3100, 250, "dragon"));
+  } else if (level % 10 === 0) {
     enemies.push(makeEnemy(3140, 310, "boss"));
   }
 }
@@ -142,6 +176,7 @@ function endGame(result) {
 function completeLevel() {
   playing = false;
   levelComplete = true;
+  unlockedLevel = Math.max(unlockedLevel, Math.min(TOTAL_LEVELS, level + 1));
   if (level >= TOTAL_LEVELS) {
     endGame(true);
     return;
@@ -177,7 +212,7 @@ function attack() {
 
   for (const enemy of enemies) {
     if (!enemy.alive || !overlap(hit, enemy)) continue;
-    enemy.hp -= 1;
+    enemy.hp -= attackDamage;
     enemy.vx += player.facing * 180;
     shake = 5;
     burst(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, "#f1d28a", 7);
@@ -185,7 +220,9 @@ function attack() {
     if (enemy.hp <= 0) {
       enemy.alive = false;
       kills += 1;
-      score += enemy.type === "boss" ? 1000 : enemy.type === "iceGolem" ? 600 : enemy.type === "wizard" ? 180 : 100;
+      player.hp = Math.min(player.maxHp, player.hp + 25);
+      coins += enemy.type === "dragon" ? 100 : enemy.type === "boss" ? 25 : enemy.type === "iceGolem" ? 15 : 8;
+      score += enemy.type === "dragon" ? 5000 : enemy.type === "boss" ? 1000 : enemy.type === "iceGolem" ? 600 : enemy.type === "wizard" ? 180 : 100;
       burst(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2,
         enemy.type === "iceGolem" ? "#98e7ff" : enemy.type === "boss" ? "#b66cff" : "#93b85c", 18);
     }
@@ -265,7 +302,7 @@ function update(dt) {
   }
 
   if (player.y > HEIGHT + 100) {
-    damagePlayer(2);
+    damagePlayer(50);
     player.x = Math.max(100, player.x - 180);
     player.y = 330;
     player.vy = 0;
@@ -278,9 +315,22 @@ function update(dt) {
       player.y < potion.y + 30 &&
       player.y + player.h > potion.y) {
       potion.taken = true;
-      player.hp = Math.min(player.maxHp, player.hp + 1);
+      player.hp = Math.min(player.maxHp, player.hp + 100);
       score += 75;
       burst(potion.x, potion.y, "#79df9d", 10);
+    }
+  }
+
+  for (const coin of coinDrops) {
+    if (!coin.taken &&
+      player.x < coin.x + 24 &&
+      player.x + player.w > coin.x &&
+      player.y < coin.y + 24 &&
+      player.y + player.h > coin.y) {
+      coin.taken = true;
+      coins += 5;
+      score += 50;
+      burst(coin.x + 12, coin.y + 12, "#f1cf75", 8);
     }
   }
 
@@ -347,7 +397,7 @@ function update(dt) {
     }
 
     if (overlap(player, enemy)) {
-      damagePlayer(enemy.type === "boss" || enemy.type === "iceGolem" ? 2 : 1);
+      damagePlayer(enemy.type === "boss" ? 35 : enemy.type === "iceGolem" ? 25 : 12);
       enemy.vx *= -1;
     }
   }
@@ -358,7 +408,7 @@ function update(dt) {
     bolt.y += bolt.vy * dt;
     if (overlap(player, { x: bolt.x - bolt.r, y: bolt.y - bolt.r, w: bolt.r * 2, h: bolt.r * 2 })) {
       projectiles.splice(i, 1);
-      damagePlayer(bolt.ice ? 2 : 1);
+      damagePlayer(bolt.ice ? 18 : 10);
     } else if (bolt.x < 0 || bolt.x > WORLD_WIDTH || bolt.y > HEIGHT) {
       projectiles.splice(i, 1);
     }
@@ -435,6 +485,19 @@ function drawWorld() {
     ctx.fillRect(platform.x, platform.y, platform.w, 7);
   }
 
+  if (inVillage) drawVillage();
+
+  for (const coin of coinDrops) {
+    if (coin.taken) continue;
+    ctx.fillStyle = "#f1cf75";
+    ctx.beginPath();
+    ctx.arc(coin.x + 12, coin.y + 12, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#fff1a6";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
   drawGate();
 
   for (const potion of potions) {
@@ -472,6 +535,35 @@ function drawWorld() {
   ctx.globalAlpha = 1;
 }
 
+function drawVillage() {
+  const houses = [
+    { x: 430, c: "#8f5d45" },
+    { x: 900, c: "#6f5b78" },
+    { x: 1380, c: "#527b61" },
+    { x: 1880, c: "#8f7045" },
+  ];
+  for (const house of houses) {
+    ctx.fillStyle = house.c;
+    ctx.fillRect(house.x, 300, 230, 120);
+    ctx.fillStyle = "#4a3026";
+    ctx.beginPath();
+    ctx.moveTo(house.x - 25, 300);
+    ctx.lineTo(house.x + 115, 235);
+    ctx.lineTo(house.x + 255, 300);
+    ctx.fill();
+    ctx.fillStyle = "#d9bd72";
+    ctx.fillRect(house.x + 95, 350, 50, 70);
+  }
+
+  ctx.fillStyle = "#c8b16d";
+  ctx.fillRect(1120, 385, 90, 35);
+  ctx.fillStyle = "#66452d";
+  ctx.fillRect(1128, 394, 74, 26);
+  ctx.fillStyle = "#dcb66a";
+  ctx.font = "800 16px Arial";
+  ctx.fillText("მაღაზია", 1135, 412);
+}
+
 function drawGate() {
   const x = 3220;
   ctx.fillStyle = "#171727";
@@ -490,11 +582,16 @@ function drawGate() {
 
 function drawPlayer() {
   if (player.hurtTime > 0 && Math.floor(player.hurtTime * 12) % 2 === 0) return;
+  const healthRatio = player.hp / player.maxHp;
+  const targetScale = 0.82 + healthRatio * 0.18;
+  player.visualScale += (targetScale - player.visualScale) * 0.08;
   ctx.save();
   ctx.translate(player.x + player.w / 2, player.y);
   ctx.scale(player.facing, 1);
+  ctx.scale(player.visualScale, player.visualScale);
 
-  ctx.fillStyle = "#7e2028";
+  ctx.fillStyle = player.outfit === "coat" ? "#4f76a8" :
+    player.outfit === "armor" ? "#c69b52" : "#7e2028";
   ctx.beginPath();
   ctx.moveTo(-19, 24);
   ctx.lineTo(-30, 74);
@@ -527,7 +624,32 @@ function drawEnemy(enemy) {
   ctx.translate(enemy.x + enemy.w / 2, enemy.y);
   ctx.scale(enemy.vx < 0 ? -1 : 1, 1);
 
-  if (enemy.type === "wizard") {
+  if (enemy.type === "dragon") {
+    ctx.fillStyle = "#752f2f";
+    ctx.beginPath();
+    ctx.moveTo(-70, 150);
+    ctx.lineTo(-52, 45);
+    ctx.lineTo(-15, 15);
+    ctx.lineTo(48, 36);
+    ctx.lineTo(68, 150);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#a84f3a";
+    ctx.beginPath();
+    ctx.moveTo(-20, 40);
+    ctx.lineTo(-75, -35);
+    ctx.lineTo(-5, 15);
+    ctx.moveTo(38, 42);
+    ctx.lineTo(95, -25);
+    ctx.lineTo(58, 75);
+    ctx.fill();
+    ctx.fillStyle = "#e0a85c";
+    ctx.beginPath();
+    ctx.arc(42, 35, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f6de75";
+    ctx.fillRect(50, 28, 10, 8);
+  } else if (enemy.type === "wizard") {
     ctx.fillStyle = "#68428a";
     ctx.beginPath();
     ctx.moveTo(-24, enemy.h);
@@ -606,10 +728,10 @@ function drawHud() {
   ctx.fillStyle = "#efddb2";
   ctx.font = "700 13px Arial";
   ctx.fillText(`${player.hp}/${player.maxHp}`, 170, 42);
-  for (let i = 0; i < player.maxHp; i++) {
-    ctx.fillStyle = i < player.hp ? "#cf5260" : "#454353";
-    ctx.fillRect(34 + i * 9.5, 62, 7, 10);
-  }
+  ctx.fillStyle = "#454353";
+  ctx.fillRect(34, 62, 188, 12);
+  ctx.fillStyle = "#cf5260";
+  ctx.fillRect(34, 62, 188 * (player.hp / player.maxHp), 12);
 
   ctx.fillStyle = "rgba(8, 9, 18, 0.78)";
   ctx.fillRect(WIDTH - 205, 16, 187, 74);
@@ -620,6 +742,9 @@ function drawHud() {
   ctx.fillStyle = "#f6edd8";
   ctx.font = "800 23px Arial";
   ctx.fillText(Math.floor(score).toString().padStart(4, "0"), WIDTH - 185, 70);
+  ctx.fillStyle = "#f1cf75";
+  ctx.font = "700 14px Arial";
+  ctx.fillText(`● ${coins} მონეტა`, WIDTH - 185, 87);
 
   ctx.fillStyle = "#dcb66a";
   ctx.font = "700 16px Arial";
@@ -683,6 +808,84 @@ document.getElementById("attackButton").addEventListener("pointerdown", (event) 
   attack();
 });
 document.getElementById("startButton").addEventListener("click", startGame);
+const levelSelector = document.getElementById("levelSelector");
+for (let i = 1; i <= TOTAL_LEVELS; i++) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "level-button";
+  button.textContent = i;
+  button.addEventListener("click", () => {
+    if (i <= unlockedLevel) {
+      level = i;
+      resetLevel();
+      playing = true;
+      startScreen.classList.add("hidden");
+      levelSelector.classList.add("hidden");
+      lastTime = performance.now();
+      requestAnimationFrame(loop);
+    }
+  });
+  levelSelector.appendChild(button);
+}
+
+document.getElementById("levelButton").addEventListener("click", () => {
+  levelSelector.classList.toggle("hidden");
+  for (let i = 0; i < levelSelector.children.length; i++) {
+    levelSelector.children[i].classList.toggle("locked", i + 1 > unlockedLevel);
+  }
+});
+
+document.getElementById("villageButton").addEventListener("click", () => {
+  level = 6;
+  unlockedLevel = Math.max(unlockedLevel, 6);
+  resetLevel();
+  playing = true;
+  startScreen.classList.add("hidden");
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+});
+
+function openShop() {
+  shopOpen = true;
+  document.getElementById("shopCoins").textContent = `${coins} მონეტა`;
+  document.getElementById("shopScreen").classList.remove("hidden");
+  document.querySelectorAll(".shop-item").forEach((item) => {
+    item.classList.toggle("owned", ownedItems.has(item.dataset.item));
+  });
+}
+
+document.getElementById("shopButton").addEventListener("click", openShop);
+document.getElementById("closeShopButton").addEventListener("click", () => {
+  shopOpen = false;
+  document.getElementById("shopScreen").classList.add("hidden");
+});
+
+document.querySelectorAll(".shop-item").forEach((item) => {
+  item.addEventListener("click", () => {
+    const itemId = item.dataset.item;
+    const price = Number(item.dataset.price);
+    if (ownedItems.has(itemId)) {
+      if (itemId === "coat" || itemId === "armor") {
+        equippedOutfit = itemId;
+        player.outfit = itemId;
+      } else if (itemId === "dragonBlade") {
+        attackDamage = 4;
+      }
+    } else if (coins >= price) {
+      coins -= price;
+      ownedItems.add(itemId);
+      item.classList.add("owned");
+      if (itemId === "coat" || itemId === "armor") {
+        equippedOutfit = itemId;
+        player.outfit = itemId;
+      } else if (itemId === "dragonBlade") {
+        attackDamage = 4;
+      }
+    }
+    document.getElementById("shopCoins").textContent = `${coins} მონეტა`;
+  });
+});
+
 document.getElementById("restartButton").addEventListener("click", () => {
   if (levelComplete) {
     level += 1;
